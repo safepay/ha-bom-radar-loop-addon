@@ -24,7 +24,7 @@ from radar_metadata import (
     RANGE_LABEL_TO_DIGIT,
 )
 
-VERSION = '1.1.6'
+VERSION = '2.0.0'
 
 # --- Image pipeline constants ---
 RADAR_IMAGE_SIZE = 512          # BOM radar PNGs are always 512x512
