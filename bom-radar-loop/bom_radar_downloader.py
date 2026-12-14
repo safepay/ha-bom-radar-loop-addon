@@ -289,7 +289,16 @@ class Config:
             # (Laverton)") and a single range label ("256 km"); the product ID
             # is the station's prefix + the range digit. Second/third radars use
             # the same range as the primary, so a range mismatch is impossible.
-            # Older configs that still carry raw product IDs are honoured as-is.
+            #
+            # The station/range path is taken whenever 'radar_station' is
+            # present. Under HA that is always: config.json gives radar_station
+            # a default, so the Supervisor injects it even for a user upgrading
+            # from the old product-ID schema - their previous radar_product_id
+            # is dropped and they fall back to the Melbourne default until they
+            # re-select (see CHANGELOG). The legacy else-branch below therefore
+            # only runs for an options dict that predates the split and has no
+            # radar_station at all (e.g. a hand-trimmed options file), not for a
+            # normal add-on upgrade.
             range_digit = RANGE_LABEL_TO_DIGIT.get(options.get('radar_range', '256 km'), '2')
 
             def _station_product_id(label, role):
@@ -315,7 +324,8 @@ class Config:
                     if options.get('third_radar_station') else None
                 )
             else:
-                # Legacy config (pre station/range split): product IDs as typed.
+                # Legacy fallback (see note above): an options dict with no
+                # radar_station, so read raw product IDs as typed.
                 product_id = options.get('radar_product_id', 'IDR022')
                 second_radar_product_id = options.get('second_radar_product_id')
                 third_radar_product_id = options.get('third_radar_product_id')
