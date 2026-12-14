@@ -1,43 +1,37 @@
 # Australian BoM Radar Loop
 
-Turns Australian Bureau of Meteorology (BoM) radar data into two things for your Home Assistant dashboard:
+Turns Australian Bureau of Meteorology (BoM) radar into two things for your Home Assistant dashboard:
 
-- an **interactive, pannable radar map** (via the included Lovelace card), and
+- an **interactive, pannable radar map** (the included Lovelace card), and
 - a classic **animated GIF loop**.
 
-It also saves the individual radar frames so you can feed them to LLM Vision for storm detection and analysis.
+It also saves the individual radar frames, so you can feed them to LLM Vision for storm detection.
 
 ## Quick start
 
-1. Install the add-on, then set at least:
-   - `radar_product_id` — your radar (see [Finding your radar](#finding-your-radar-product-id) or [RADARS.md](https://github.com/safepay/ha-bom-radar-loop-addon/blob/main/bom-radar-loop/RADARS.md))
+1. Install the add-on and set at least:
+   - `radar_product_id` — your radar (see [Finding your radar](#finding-your-radar-product-id))
    - `timezone` — e.g. `Australia/Melbourne`
-2. **Start** the add-on (enable "Start on boot"). It writes to `/config/www/bom_radar/`, which Home Assistant serves at `/local/bom_radar/`.
+2. **Start** the add-on (and enable "Start on boot"). It writes to `/config/www/bom_radar/`, served by Home Assistant at `/local/bom_radar/`.
 3. Add the interactive card (below) or the GIF to a dashboard.
 
-The add-on only writes files on a successful run, so after the first start give it a minute (or restart it) before the card or GIF will have data.
+Files are only written after a successful run, so give it a minute after the first start before the card or GIF has data.
 
 ## Interactive radar card (recommended)
 
-The add-on ships the card and copies it into the output folder, so you only need to register it once.
+The add-on ships the card and copies it into the output folder, so you register it once.
 
 1. **Settings → Dashboards → ⋮ → Resources → Add Resource**
    - URL: `/local/bom_radar/bom-radar-loader.js`
    - Type: **JavaScript Module**
-2. Add the card to a dashboard (Add Card → Manual):
+2. Add it to a dashboard (Add Card → Manual), then hard-refresh once:
 
 ```yaml
 type: custom:bom-radar-card
 title: BoM Radar
 ```
 
-Then hard-refresh the browser once.
-
-> **Updates are cache-busted for you.** On storage-mode dashboards (resources managed in the UI, as above), the add-on registers and version-stamps the card resource itself through Home Assistant's API, using a digest of the card's contents (`bom-radar-card.js?v=<hash>`). When the add-on updates, the stamp changes and HA serves the fresh card after one browser refresh - no manual `?v=` bump. This is why the add-on requests Home Assistant API access.
->
-> **Why the loader is still shipped.** If your resources are managed in YAML (read-only to the API), register `bom-radar-loader.js` instead of the card: it reads the add-on version and imports the matching card, so updates are still picked up automatically. Registering `/local/bom_radar/bom-radar-card.js` directly also works, but then you must add `?v=N` and bump it after each update to beat the browser cache.
-
-**How it behaves:** zoom in and the card switches to the finer radar ranges around your home; zoom out for the wider picture. A home marker is placed from your Home Assistant location automatically. Play/pause and a timeline let you scrub through the frames. The crosshair button under the zoom control recentres the map to its starting view (your home/coverage centre and `default_zoom`).
+Zoom in and the card switches to finer radar ranges around your home; zoom out for the wider picture. The home marker comes from your Home Assistant location automatically. Play/pause and a timeline scrub the frames, and the crosshair button recentres the map.
 
 **Card options** (all optional):
 
@@ -51,72 +45,68 @@ Then hard-refresh the browser once.
 | `opacity` | `0.85` | Radar overlay opacity |
 | `frame_delay` | `500` | Milliseconds per frame |
 
-> The default base map is **Esri** because OpenStreetMap's tile servers block embedded use. `osm` is still selectable but may fail to load; the Carto styles need an API key.
-
-> Which radars and how many zoom ranges are downloaded is set in the **add-on** configuration (`map_detail` and the radar options) — not on the card.
+> **Base map:** Esri is the default because OpenStreetMap blocks embedded use (`osm` may fail to load). Which radars and ranges are available is set in the **add-on** configuration (`map_detail` and the radar options), not on the card.
+>
+> **Updates:** on UI-managed (storage-mode) dashboards the add-on cache-busts the card for you via Home Assistant's API, so an update appears after one browser refresh. If you manage resources in YAML, register `bom-radar-loader.js` as above — it imports the matching card version automatically.
 
 ## Configuration
 
+The **Configuration** tab is grouped — radar stations, general settings, the interactive map, then the animated GIF — and labels carry that group as a prefix (e.g. `GIF: background`).
+
+### Radar stations
+
 ```yaml
-radar_product_id: IDR022
-timezone: Australia/Melbourne
-update_interval: 600
-output_path: www/bom_radar
+radar_product_id: IDR022      # Melbourne 256km (primary; map centres here)
+second_radar_enabled: false
+second_radar_product_id: IDR492 # Yarrawonga 256km (NE neighbour)
+third_radar_enabled: false
+third_radar_product_id: IDR682  # Bairnsdale 256km (E neighbour)
+```
+
+The last digit of a product ID is the range: `1`=512km, `2`=256km, `3`=128km, `4`=64km.
+
+Extra radars extend coverage (rules checked at startup — see the log): each must be a **different, neighbouring** station whose coverage **overlaps** the primary (Melbourne + Perth is rejected). For the **GIF overlay only** they must also use the **same range** as the primary — note all three IDs above end in `2` (256km); the card has no such limit.
+
+### General
+
+```yaml
+timezone: Australia/Melbourne # timestamps on the loop and card
+update_interval: 600          # seconds between updates (min 60)
+output_path: www/bom_radar    # folder under /config
+```
+
+### Interactive map (the card)
+
+```yaml
 map_detail: standard
-background_type: bom
 ```
 
-- **radar_product_id** — your BoM radar. The last digit is the range: `1`=512km, `2`=256km, `3`=128km, `4`=64km.
-- **timezone** — used for the timestamps shown on the loop and card.
-- **update_interval** — seconds between updates (minimum 60; 600 = 10 minutes).
-- **output_path** — folder under `/config` for the output (default `www/bom_radar`).
-- **map_detail** — how many ranges the interactive card can zoom through:
-  - `minimal` — only your chosen range
-  - `standard` — 512 + 256 + 128km (default)
-  - `high` — also 64km, for close-in suburb detail (more data each update)
-- **background_type** — background for the **GIF only** (`bom` or `openstreetmap`). It does not affect the interactive card, which uses its own live map.
+How many ranges the card can zoom through: `minimal` (your range only), `standard` (512 + 256 + 128km, default), or `high` (also 64km, for suburb detail — more data each update).
 
-### GIF settings
+### Animated GIF
+
+These affect the **GIF only** — the card uses its own live map.
 
 ```yaml
-gif_duration: 500            # milliseconds per frame
+background_type: bom          # bom or openstreetmap
+layer_locations: true         # bom-background layers: town names,
+layer_catchments: false       #   catchments, terrain shading,
+layer_topography: false       #   and range rings
+layer_range: false
+gif_duration: 500             # milliseconds per frame
 gif_last_frame_duration: 1000 # extra pause on the latest frame
-```
-
-### BoM layers (GIF, `background_type: bom` only)
-
-Toggle extra layers drawn on the GIF: `layer_locations` (town names, on by default), `layer_catchments`, `layer_topography`, `layer_range` (range rings).
-
-### Home marker (GIF)
-
-```yaml
-residential_location_enabled: true
+residential_location_enabled: false # draw a home marker on the GIF
 residential_latitude: -37.8136
 residential_longitude: 144.9631
 ```
 
-This marker is drawn on the **GIF**. The interactive card uses your Home Assistant location instead, so you don't need to set these just for the card.
-
-### Multiple radars (extended coverage)
-
-```yaml
-second_radar_enabled: true
-second_radar_product_id: IDR703
-third_radar_enabled: true
-third_radar_product_id: IDR143
-```
-
-Rules (checked at startup; see the add-on log):
-
-- **Coverage must overlap.** Secondary/tertiary radars must be neighbouring stations whose coverage overlaps the primary — not a far-away city. Melbourne + Perth is rejected.
-- **Different stations.** Each must be a different physical station from the primary and from each other.
-- **GIF overlay only — same range.** For the composited GIF, the secondary/tertiary product IDs must use the **same range** as the primary (same last digit). The interactive card has no such restriction and overlays each radar at its own range.
+The four `layer_*` options apply only with the `bom` background. The home marker is GIF-only — the card uses your Home Assistant location instead.
 
 ## Using the GIF in Home Assistant
 
 The GIF updates in place, so a plain picture card would cache it. Use a **Local File camera + Picture Entity**:
 
-1. **Settings → Devices & Services → Add Integration → Local File**, path `/config/www/bom_radar/radar_animated.gif`, name it e.g. "BoM Radar Loop".
+1. **Settings → Devices & Services → Add Integration → Local File**, path `/config/www/bom_radar/radar_animated.gif`.
 2. Add a **Picture Entity** card:
 
 ```yaml
@@ -124,8 +114,6 @@ type: picture-entity
 entity: camera.bom_radar_loop
 camera_entity: camera.bom_radar_loop
 camera_view: live
-show_name: true
-show_state: false
 ```
 
 ## Output files
@@ -135,9 +123,9 @@ In `/config/www/bom_radar/` (served at `/local/bom_radar/`):
 - `radar_animated.gif` — the animated loop
 - `image_1.png` … `image_5.png` — individual frames (oldest → newest), for LLM Vision
 - `frames/` + `radar_manifest.json` — data for the interactive card
-- `bom-radar-card.js` — the Lovelace card; `bom-radar-loader.js` — the resource you register (auto cache-busts the card)
+- `bom-radar-card.js` / `bom-radar-loader.js` — the card and the resource you register
 - `radar_last_update.txt` — UTC + local timestamp
-- `radar_status.json` — per-radar availability (see below)
+- `radar_status.json` — per-radar availability
 
 ### Status file (`radar_status.json`)
 
@@ -169,15 +157,11 @@ Full list by state: [RADARS.md](https://github.com/safepay/ha-bom-radar-loop-add
 
 ## Troubleshooting
 
-**Card: "Custom element doesn't exist: bom-radar-card"** — the resource isn't registered, or the browser cached an old page. Re-check the resource URL and type (JavaScript Module), then hard-refresh. After an add-on update the card is normally re-stamped automatically (storage-mode dashboards); if you manage resources in YAML, use the loader or append/bump a `?v=` on the resource URL to bust the cache.
-
-**Card: "Could not load radar manifest"** — the add-on hasn't written files yet (restart it and wait a cycle), or your `output_path` isn't the default (then set `manifest: /local/<your_path>/radar_manifest.json` on the card).
-
-**Card: base map is blank / "Access blocked"** — you're using `base_map: osm`, which OpenStreetMap blocks for embedding. Remove the option (defaults to Esri) or pick an Esri style.
-
-**No images appearing** — check the add-on log; verify `/config/www/bom_radar/` exists and that `/local/bom_radar/…` is reachable. The BoM FTP server is occasionally unavailable.
-
-**Home marker missing on the GIF** — the GIF marker needs `residential_location_enabled: true` and coordinates inside the radar's coverage. (The card uses your HA location instead.)
+- **"Custom element doesn't exist: bom-radar-card"** — the resource isn't registered, or the page is cached. Check the resource URL and type (JavaScript Module), then hard-refresh.
+- **"Could not load radar manifest"** — the add-on hasn't written files yet (restart it and wait a cycle), or your `output_path` isn't the default (then set `manifest: /local/<your_path>/radar_manifest.json` on the card).
+- **Base map blank / "Access blocked"** — you're on `base_map: osm`, which OpenStreetMap blocks for embedding. Switch to an Esri style.
+- **No images** — check the add-on log, and that `/local/bom_radar/…` is reachable. The BoM FTP server is occasionally unavailable.
+- **Home marker missing on the GIF** — needs `residential_location_enabled: true` and coordinates inside the radar's coverage.
 
 ## Support
 
