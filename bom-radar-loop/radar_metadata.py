@@ -301,3 +301,109 @@ RADAR_METADATA = {
     'IDR983': (-25.696, 149.898, 0.5),  # Taroom 128km
     'IDR984': (-25.696, 149.898, 0.25), # Taroom 64km
 }
+
+
+# ---------------------------------------------------------------------------
+# Station picker for the add-on configuration screen
+# ---------------------------------------------------------------------------
+# The add-on config lets the user pick a radar *station* and a *range*
+# separately, rather than typing a full product ID. A station is one physical
+# radar, identified by its product-ID prefix (the product ID minus the trailing
+# range digit); the full product ID is composed as prefix + range digit (see
+# RANGE_LABEL_TO_DIGIT). Every station below has all four ranges in the table
+# above, so any station + range combination is valid.
+#
+# Ordered by state, capital-city first, matching RADARS.md. This list is
+# generated from RADARS.md - keep the two in sync (and the config.json
+# `list(...)` options, which must equal station_label() for every entry).
+RADAR_STATIONS = [
+    {"prefix": "IDR93", "state": "NSW", "name": "Brewarrina"},
+    {"prefix": "IDR40", "state": "NSW", "name": "Canberra (Captain's Flat)"},
+    {"prefix": "IDR28", "state": "NSW", "name": "Grafton"},
+    {"prefix": "IDR94", "state": "NSW", "name": "Hillston"},
+    {"prefix": "IDR53", "state": "NSW", "name": "Moree"},
+    {"prefix": "IDR69", "state": "NSW", "name": "Namoi (Blackjack Mountain)"},
+    {"prefix": "IDR04", "state": "NSW", "name": "Newcastle (Lemon Tree Passage)"},
+    {"prefix": "IDR62", "state": "NSW", "name": "Norfolk Island"},
+    {"prefix": "IDR71", "state": "NSW", "name": "Sydney (Terrey Hills)"},
+    {"prefix": "IDR55", "state": "NSW", "name": "Wagga Wagga"},
+    {"prefix": "IDR03", "state": "NSW", "name": "Wollongong (Appin)"},
+    {"prefix": "IDR96", "state": "NSW", "name": "Yeoval"},
+    {"prefix": "IDR25", "state": "NT", "name": "Alice Springs"},
+    {"prefix": "IDR63", "state": "NT", "name": "Darwin (Berrimah)"},
+    {"prefix": "IDR112", "state": "NT", "name": "Gove"},
+    {"prefix": "IDR42", "state": "NT", "name": "Katherine (Tindal)"},
+    {"prefix": "IDR77", "state": "NT", "name": "Warruwi"},
+    {"prefix": "IDR24", "state": "QLD", "name": "Bowen (Abbot Point)"},
+    {"prefix": "IDR66", "state": "QLD", "name": "Brisbane (Mt Stapylton)"},
+    {"prefix": "IDR19", "state": "QLD", "name": "Cairns (Saddle Mountain)"},
+    {"prefix": "IDR72", "state": "QLD", "name": "Emerald"},
+    {"prefix": "IDR23", "state": "QLD", "name": "Gladstone"},
+    {"prefix": "IDR74", "state": "QLD", "name": "Greenvale"},
+    {"prefix": "IDR08", "state": "QLD", "name": "Gympie (Mt Kanigan)"},
+    {"prefix": "IDR56", "state": "QLD", "name": "Longreach"},
+    {"prefix": "IDR22", "state": "QLD", "name": "Mackay (Mt Bassett)"},
+    {"prefix": "IDR50", "state": "QLD", "name": "Marburg"},
+    {"prefix": "IDR36", "state": "QLD", "name": "Mornington Island"},
+    {"prefix": "IDR75", "state": "QLD", "name": "Mount Isa"},
+    {"prefix": "IDR107", "state": "QLD", "name": "Richmond"},
+    {"prefix": "IDR98", "state": "QLD", "name": "Taroom"},
+    {"prefix": "IDR108", "state": "QLD", "name": "Toowoomba"},
+    {"prefix": "IDR106", "state": "QLD", "name": "Townsville (Hervey Range)"},
+    {"prefix": "IDR67", "state": "QLD", "name": "Warrego"},
+    {"prefix": "IDR78", "state": "QLD", "name": "Weipa"},
+    {"prefix": "IDR41", "state": "QLD", "name": "Willis Island"},
+    {"prefix": "IDR64", "state": "SA", "name": "Adelaide (Buckland Park)"},
+    {"prefix": "IDR46", "state": "SA", "name": "Adelaide (Sellicks Hill)"},
+    {"prefix": "IDR33", "state": "SA", "name": "Ceduna"},
+    {"prefix": "IDR14", "state": "SA", "name": "Mt Gambier"},
+    {"prefix": "IDR27", "state": "SA", "name": "Woomera"},
+    {"prefix": "IDR76", "state": "TAS", "name": "Hobart (Mt Koonya)"},
+    {"prefix": "IDR37", "state": "TAS", "name": "Hobart Airport"},
+    {"prefix": "IDR52", "state": "TAS", "name": "West Takone"},
+    {"prefix": "IDR68", "state": "VIC", "name": "Bairnsdale"},
+    {"prefix": "IDR02", "state": "VIC", "name": "Melbourne (Laverton)"},
+    {"prefix": "IDR97", "state": "VIC", "name": "Mildura"},
+    {"prefix": "IDR95", "state": "VIC", "name": "Rainbow"},
+    {"prefix": "IDR49", "state": "VIC", "name": "Yarrawonga"},
+    {"prefix": "IDR31", "state": "WA", "name": "Albany"},
+    {"prefix": "IDR17", "state": "WA", "name": "Broome"},
+    {"prefix": "IDR05", "state": "WA", "name": "Carnarvon"},
+    {"prefix": "IDR15", "state": "WA", "name": "Dampier"},
+    {"prefix": "IDR32", "state": "WA", "name": "Esperance"},
+    {"prefix": "IDR06", "state": "WA", "name": "Geraldton"},
+    {"prefix": "IDR44", "state": "WA", "name": "Giles"},
+    {"prefix": "IDR39", "state": "WA", "name": "Halls Creek"},
+    {"prefix": "IDR48", "state": "WA", "name": "Kalgoorlie-Boulder"},
+    {"prefix": "IDR111", "state": "WA", "name": "Karratha"},
+    {"prefix": "IDR29", "state": "WA", "name": "Learmonth"},
+    {"prefix": "IDR38", "state": "WA", "name": "Newdegate"},
+    {"prefix": "IDR70", "state": "WA", "name": "Perth (Serpentine)"},
+    {"prefix": "IDR26", "state": "WA", "name": "Perth Airport"},
+    {"prefix": "IDR16", "state": "WA", "name": "Port Hedland"},
+    {"prefix": "IDR58", "state": "WA", "name": "South Doodlakine"},
+    {"prefix": "IDR79", "state": "WA", "name": "Watheroo"},
+    {"prefix": "IDR07", "state": "WA", "name": "Wyndham"},
+]
+
+
+def station_label(station):
+    """Dropdown label for a station, e.g. 'VIC - Melbourne (Laverton)'.
+
+    This MUST match the option strings in config.json's `radar_station` /
+    `second_radar_station` / `third_radar_station` `list(...)` exactly, since
+    the add-on config stores the chosen label verbatim and maps it back here.
+    """
+    return f"{station['state']} - {station['name']}"
+
+
+# Chosen dropdown label -> station product-ID prefix.
+STATION_LABEL_TO_PREFIX = {station_label(s): s["prefix"] for s in RADAR_STATIONS}
+
+# Range dropdown label -> product-ID range digit (1=512km ... 4=64km).
+RANGE_LABEL_TO_DIGIT = {
+    "512 km": "1",
+    "256 km": "2",
+    "128 km": "3",
+    "64 km": "4",
+}

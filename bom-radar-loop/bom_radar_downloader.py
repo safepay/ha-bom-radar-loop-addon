@@ -18,7 +18,11 @@ from datetime import datetime
 from pathlib import Path
 import pytz
 import math
-from radar_metadata import RADAR_METADATA
+from radar_metadata import (
+    RADAR_METADATA,
+    STATION_LABEL_TO_PREFIX,
+    RANGE_LABEL_TO_DIGIT,
+)
 
 VERSION = '1.1.6'
 
@@ -280,9 +284,45 @@ class Config:
             if options.get('layer_range', False):
                 layers.append('range')
 
+            # Resolve the station picker + shared range into BOM product IDs.
+            # The config stores a station label (e.g. "VIC - Melbourne
+            # (Laverton)") and a single range label ("256 km"); the product ID
+            # is the station's prefix + the range digit. Second/third radars use
+            # the same range as the primary, so a range mismatch is impossible.
+            # Older configs that still carry raw product IDs are honoured as-is.
+            range_digit = RANGE_LABEL_TO_DIGIT.get(options.get('radar_range', '256 km'), '2')
+
+            def _station_product_id(label, role):
+                prefix = STATION_LABEL_TO_PREFIX.get(label)
+                if prefix is None:
+                    logging.warning(
+                        f"{role} radar station '{label}' is not recognised; "
+                        "falling back to Melbourne (IDR02)."
+                    )
+                    prefix = 'IDR02'
+                return prefix + range_digit
+
+            if 'radar_station' in options:
+                product_id = _station_product_id(
+                    options.get('radar_station', 'VIC - Melbourne (Laverton)'), 'Primary'
+                )
+                second_radar_product_id = (
+                    _station_product_id(options['second_radar_station'], 'Second')
+                    if options.get('second_radar_station') else None
+                )
+                third_radar_product_id = (
+                    _station_product_id(options['third_radar_station'], 'Third')
+                    if options.get('third_radar_station') else None
+                )
+            else:
+                # Legacy config (pre station/range split): product IDs as typed.
+                product_id = options.get('radar_product_id', 'IDR022')
+                second_radar_product_id = options.get('second_radar_product_id')
+                third_radar_product_id = options.get('third_radar_product_id')
+
             return {
                 # Radar settings
-                'product_id': options.get('radar_product_id', 'IDR022'),
+                'product_id': product_id,
                 'timezone': options.get('timezone', 'Australia/Melbourne'),
 
                 # Background type
@@ -323,11 +363,11 @@ class Config:
 
                 # Second radar
                 'second_radar_enabled': options.get('second_radar_enabled', False),
-                'second_radar_product_id': options.get('second_radar_product_id'),
+                'second_radar_product_id': second_radar_product_id,
 
                 # Third radar
                 'third_radar_enabled': options.get('third_radar_enabled', False),
-                'third_radar_product_id': options.get('third_radar_product_id'),
+                'third_radar_product_id': third_radar_product_id,
 
                 # Home Assistant addon mode (no SMB needed)
                 'addon_mode': True,

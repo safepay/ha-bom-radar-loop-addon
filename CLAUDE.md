@@ -51,6 +51,13 @@ and the card JS is shipped and loaded verbatim (no bundler, no transpile).
   `armhf`/`armv7`/`i386` were dropped — the linter flags them).
 - **Change radar/output behaviour** → check the matching card logic in
   `bom-radar-card.js` reads the manifest the same way.
+- **Add/rename/remove a radar station** → the station picker is driven by
+  `RADAR_STATIONS` in `radar_metadata.py` (generated from `RADARS.md`, ordered
+  by state then name). Its `station_label()` must match the `list(...)` options
+  for `radar_station`/`second_radar_station`/`third_radar_station` in
+  `config.json` **exactly** — the add-on stores the chosen label verbatim and
+  maps it back via `STATION_LABEL_TO_PREFIX`. The full product ID is composed as
+  station prefix + the `radar_range` digit (`RANGE_LABEL_TO_DIGIT`).
 
 ## Card gotchas (hard-won; see CHANGELOG)
 
