@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file. Older relea
 
 - **Recentre button on the card map:** a small crosshair control beneath the map's zoom buttons resets the view to the card's configured starting position - back to your home/coverage centre and `default_zoom` (or the fit-to-all-radars view when no default zoom is set) - so after panning and zooming around you can jump back to the default view in one tap.
 
+### Changed
+
+- **Clearer, regrouped add-on configuration screen:** the options are reordered into four logical groups - radar stations, general settings, the interactive map card, and the animated GIF - and each label now carries its group as a prefix (e.g. `GIF: background`, `Second radar: product ID`). Every option description now states up front whether it affects the GIF, the interactive card, or both, so the long-standing "does this change the GIF or the card?" confusion is resolved. No options were added, removed or renamed and no behaviour changed; your existing settings are unaffected. The documentation (`DOCS.md`) is regrouped to match and trimmed for clarity.
+
 ## [1.1.5] - 2026-10-12
 
 ### Added
