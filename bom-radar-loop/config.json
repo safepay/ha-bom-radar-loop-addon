@@ -10,9 +10,9 @@
   "options": {
     "radar_product_id": "IDR022",
     "second_radar_enabled": false,
-    "second_radar_product_id": "IDR022",
+    "second_radar_product_id": "IDR492",
     "third_radar_enabled": false,
-    "third_radar_product_id": "IDR023",
+    "third_radar_product_id": "IDR682",
     "timezone": "Australia/Melbourne",
     "update_interval": 600,
     "output_path": "www/bom_radar",

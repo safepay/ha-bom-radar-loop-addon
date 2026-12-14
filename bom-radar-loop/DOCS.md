@@ -56,16 +56,16 @@ The **Configuration** tab is grouped — radar stations, general settings, the i
 ### Radar stations
 
 ```yaml
-radar_product_id: IDR022      # primary; the map centres here
+radar_product_id: IDR022      # Melbourne 256km (primary; map centres here)
 second_radar_enabled: false
-second_radar_product_id: IDR703
+second_radar_product_id: IDR492 # Yarrawonga 256km (NE neighbour)
 third_radar_enabled: false
-third_radar_product_id: IDR143
+third_radar_product_id: IDR682  # Bairnsdale 256km (E neighbour)
 ```
 
 The last digit of a product ID is the range: `1`=512km, `2`=256km, `3`=128km, `4`=64km.
 
-Extra radars extend coverage (rules checked at startup — see the log): each must be a **different, neighbouring** station whose coverage **overlaps** the primary (Melbourne + Perth is rejected). For the **GIF overlay only** they must also use the **same range** as the primary; the card has no such limit.
+Extra radars extend coverage (rules checked at startup — see the log): each must be a **different, neighbouring** station whose coverage **overlaps** the primary (Melbourne + Perth is rejected). For the **GIF overlay only** they must also use the **same range** as the primary — note all three IDs above end in `2` (256km); the card has no such limit.
 
 ### General
 

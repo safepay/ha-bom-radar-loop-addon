@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file. Older relea
 
 - **Clearer, regrouped add-on configuration screen:** the options are reordered into four logical groups - radar stations, general settings, the interactive map card, and the animated GIF - and each label now carries its group as a prefix (e.g. `GIF: background`, `Second radar: product ID`). Every option description now states up front whether it affects the GIF, the interactive card, or both, so the long-standing "does this change the GIF or the card?" confusion is resolved. No options were added, removed or renamed and no behaviour changed; your existing settings are unaffected. The documentation (`DOCS.md`) is regrouped to match and trimmed for clarity.
 
+### Fixed
+
+- **Sensible default second/third radar examples:** the placeholder product IDs for the second and third radar were `IDR022` (identical to the primary) and `IDR023` (the primary station at a different range), both of which the startup validator rejects. They now default to real neighbouring Melbourne stations at the same 256km range - Yarrawonga (`IDR492`) and Bairnsdale (`IDR682`) - so the example is a valid, working multi-radar setup out of the box.
+
 ## [1.1.5] - 2026-10-12
 
 ### Added
