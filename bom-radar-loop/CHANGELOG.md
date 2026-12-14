@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. Older releases are in [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## [Unreleased]
+
+### ⚠️ Breaking Changes
+
+- **Radar is now chosen by station + range, not a product ID.** The configuration replaces the free-text `radar_product_id`, `second_radar_product_id` and `third_radar_product_id` fields with dropdowns: pick a **station** (e.g. "VIC - Melbourne (Laverton)") and a single **range** (512/256/128/64 km) that applies to every selected radar. **Action required after updating:** open the add-on configuration and re-select your radar station(s) and range. Your previous product-ID settings are not carried over - the add-on falls back to its defaults (Melbourne) until you do. As a bonus, the second and third radars now always use the primary's range, so the old "radars must use the same range" error is no longer possible.
+
+### Changed
+
+- Radar selection is now validated dropdowns instead of free text, so an unknown or mistyped product ID can no longer be entered. Stations are listed by state and you can type to filter (e.g. "Melb"). `DOCS.md` updated to match.
+
 ## [1.1.6] - 2026-10-13
 
 ### Added

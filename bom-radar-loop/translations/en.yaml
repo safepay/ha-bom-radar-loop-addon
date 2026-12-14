@@ -1,32 +1,37 @@
 configuration:
-  radar_product_id:
-    name: Primary radar
+  radar_station:
+    name: 'Primary radar: station'
     description: >-
-      Your main BoM radar, e.g. IDR022 (Melbourne 256km). The last digit is the
-      range: 1=512km, 2=256km, 3=128km, 4=64km. See RADARS.md for the full list.
-      The interactive map centres here, and this radar sets the baseline range
-      for the GIF.
+      Your main radar station, picked from the list (grouped by state, type to
+      filter). The interactive map centres here. Choose the station closest to
+      you; set the coverage with the range option below.
+  radar_range:
+    name: Radar range (all stations)
+    description: >-
+      Coverage radius: 512, 256, 128 or 64 km. Applies to the primary and to
+      any second/third radars (they always share the primary's range). 256km or
+      128km suit most users; use a wider range for approaching rural weather.
   second_radar_enabled:
     name: 'Second radar: enable'
     description: >-
       Overlay a second radar station to extend coverage beyond the primary. It
-      must be a neighbouring station whose coverage overlaps the primary (not a
-      far-away city).
-  second_radar_product_id:
-    name: 'Second radar: product ID'
+      must be a different, neighbouring station whose coverage overlaps the
+      primary (not a far-away city).
+  second_radar_station:
+    name: 'Second radar: station'
     description: >-
-      BoM product ID of the second radar station. For the GIF overlay it must
-      use the same range (last digit) as the primary radar.
+      The second radar station. It uses the same range as the primary
+      (set above).
   third_radar_enabled:
     name: 'Third radar: enable'
     description: >-
-      Overlay a third radar station, same rules as the second: it must overlap
-      the primary's coverage and be a different station.
-  third_radar_product_id:
-    name: 'Third radar: product ID'
+      Overlay a third radar station, same rules as the second: a different
+      station whose coverage overlaps the primary.
+  third_radar_station:
+    name: 'Third radar: station'
     description: >-
-      BoM product ID of the third radar station. For the GIF overlay it must
-      use the same range (last digit) as the primary radar.
+      The third radar station. It uses the same range as the primary
+      (set above).
   timezone:
     name: Timezone
     description: >-

@@ -1,6 +1,6 @@
 # Australian Bureau of Meteorology Radar Reference Guide
 
-This guide lists all available BoM radar locations and their product IDs. Use these product IDs when configuring the addon.
+This guide lists all available BoM radar locations, their coverage ranges and their product IDs. Use it to find the station nearest you; in the add-on you then pick that **station** and a **range** from dropdowns (the product IDs below are the underlying BoM identifiers, shown for reference).
 
 ## Understanding Radar Product IDs
 
@@ -166,18 +166,18 @@ If you're not near a major city:
 
 You can overlay multiple radars to see a wider area. For example:
 
-**Melbourne area — extended coverage:**
+**Melbourne area — extended coverage** (at the 128km range):
 
-- Primary: IDR023 (Melbourne 128km)
-- Second: IDR953 (Rainbow 128km) - extends coverage west
-- Third: IDR683 (Bairnsdale 128km) - extends coverage east
+- Primary: Melbourne (Laverton) — map centres here
+- Second: Rainbow — extends coverage west
+- Third: Bairnsdale — extends coverage east
 
 The addon automatically positions radars based on their geographic locations.
 
 **Rules for combining radars:**
 
-- All radars must use the **same range** (e.g. all 128km, all 256km). Mixing ranges is not supported and will be flagged as a configuration error on startup.
-- Secondary and tertiary radars must be from **different stations** than the primary, and from each other. You cannot use two product IDs from the same physical station (e.g. `IDR023` and `IDR024` are both Melbourne — only one can be used).
+- All radars share the **same range** automatically — you choose one range in the add-on and it applies to every station, so a range mismatch can't happen.
+- Secondary and tertiary radars must be **different stations** from the primary and from each other. Picking the same station twice is flagged as a configuration error on startup.
 
 ---
 

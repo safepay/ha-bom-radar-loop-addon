@@ -10,7 +10,7 @@ It also saves the individual radar frames, so you can feed them to LLM Vision fo
 ## Quick start
 
 1. Install the add-on and set at least:
-   - `radar_product_id` — your radar (see [Finding your radar](#finding-your-radar-product-id))
+   - `radar_station` and `radar_range` — your radar (see [Choosing your radar station](#choosing-your-radar-station))
    - `timezone` — e.g. `Australia/Melbourne`
 2. **Start** the add-on (and enable "Start on boot"). It writes to `/config/www/bom_radar/`, served by Home Assistant at `/local/bom_radar/`.
 3. Add the interactive card (below) or the GIF to a dashboard.
@@ -56,16 +56,17 @@ The **Configuration** tab is grouped — radar stations, general settings, the i
 ### Radar stations
 
 ```yaml
-radar_product_id: IDR022      # Melbourne 256km (primary; map centres here)
+radar_station: VIC - Melbourne (Laverton)  # primary; map centres here
+radar_range: 256 km                         # 512 / 256 / 128 / 64 km
 second_radar_enabled: false
-second_radar_product_id: IDR492 # Yarrawonga 256km (NE neighbour)
+second_radar_station: VIC - Yarrawonga      # NE neighbour
 third_radar_enabled: false
-third_radar_product_id: IDR682  # Bairnsdale 256km (E neighbour)
+third_radar_station: VIC - Bairnsdale       # E neighbour
 ```
 
-The last digit of a product ID is the range: `1`=512km, `2`=256km, `3`=128km, `4`=64km.
+Pick each **station** from the dropdown (grouped by state, type to filter) and set **one range** that applies to all of them. Smaller ranges show finer detail: 512km is the widest view, 64km the most zoomed-in; 256km or 128km suit most users.
 
-Extra radars extend coverage (rules checked at startup — see the log): each must be a **different, neighbouring** station whose coverage **overlaps** the primary (Melbourne + Perth is rejected). For the **GIF overlay only** they must also use the **same range** as the primary — note all three IDs above end in `2` (256km); the card has no such limit.
+Extra radars extend coverage (rules checked at startup — see the log): each must be a **different, neighbouring** station whose coverage **overlaps** the primary (Melbourne + Perth is rejected). They always share the primary's range, so — unlike before — there is no way to mismatch ranges. The interactive card still shows each radar at its own detail regardless of this setting.
 
 ### General
 
@@ -140,20 +141,9 @@ sensor:
     scan_interval: 600
 ```
 
-## Finding your radar product ID
+## Choosing your radar station
 
-| City | 128km | 256km |
-|------|-------|-------|
-| Sydney | IDR713 | IDR712 |
-| Melbourne | IDR023 | IDR022 |
-| Brisbane | IDR663 | IDR662 |
-| Perth | IDR703 | IDR702 |
-| Adelaide | IDR643 | IDR642 |
-| Canberra | IDR403 | IDR402 |
-| Hobart | IDR763 | IDR762 |
-| Darwin | IDR633 | IDR632 |
-
-Full list by state: [RADARS.md](https://github.com/safepay/ha-bom-radar-loop-addon/blob/main/bom-radar-loop/RADARS.md).
+Pick the station closest to you from the **Primary radar: station** dropdown — it's grouped by state, and you can type to filter (e.g. "Melb"). Capital cities sit near the top of their state. If you're not near a capital, [RADARS.md](https://github.com/safepay/ha-bom-radar-loop-addon/blob/main/bom-radar-loop/RADARS.md) lists every station with its coordinates and coverage so you can find your nearest.
 
 ## Troubleshooting
 
