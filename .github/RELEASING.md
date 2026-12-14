@@ -12,7 +12,9 @@ GitHub release.
 3. Choose the bump:
    - `patch` — bug fixes (1.0.17 → 1.0.18)
    - `minor` — new features (1.0.17 → 1.1.0)
-   - `major` — breaking changes (1.0.17 → 2.0.0)
+   - `major` — breaking changes (1.0.17 → 2.0.0); required when any PR in the
+     release carries the `breaking-change` label (see
+     [Breaking changes](#breaking-changes))
 4. Optionally set a title, or tick **draft** to edit the notes before publishing.
 
 The action then:
@@ -23,6 +25,28 @@ The action then:
 - commits `chore: bump version to X.Y.Z` to `main`,
 - tags `vX.Y.Z`,
 - creates a GitHub release with notes generated from the merged PRs.
+
+## Breaking changes
+
+Mark any PR that needs user action on update with the **`breaking-change`**
+label. That single label is the source of truth and drives everything at
+release time:
+
+- **GitHub release notes:** `.github/release.yml` groups every labelled PR
+  under a "⚠️ Breaking Changes" heading at the top of the generated notes.
+- **Home Assistant update dialog:** the Release action scans the PRs merged
+  since the previous release and, if any are labelled, stamps a
+  `> ⚠️ Breaking change …` banner directly under the new version heading in
+  `CHANGELOG.md` — the file HA renders in its update dialog. GitHub labels and
+  release notes never reach that dialog, so the banner is how people updating
+  in-app get warned.
+- **Bump guard:** the action fails unless a breaking release is cut as
+  `major`; re-run with `bump: major`.
+
+Still write the actual "what changed / what to do" details under the
+`## [Unreleased]` heading in `CHANGELOG.md` as usual — the banner only flags
+that the section matters. There is no separate checkbox to keep in sync: the
+label alone decides.
 
 ## How users get it
 

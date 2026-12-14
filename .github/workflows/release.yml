@@ -2,10 +2,14 @@ name: Release
 
 # Manually triggered from the Actions tab. Pick a bump type and this will:
 #   1. work out the next version from config.json
-#   2. bump config.json (and the Python VERSION constant) and commit it
-#   3. tag that commit as vX.Y.Z
-#   4. create a GitHub release with notes generated from the merged PRs and
-#      commits since the previous release
+#   2. check whether any PR merged since the last release is labelled
+#      `breaking-change`; if so the release is marked breaking and a banner is
+#      stamped into CHANGELOG.md (and a `major` bump is required)
+#   3. bump config.json (and the Python VERSION constant) and commit it
+#   4. tag that commit as vX.Y.Z
+#   5. create a GitHub release with notes generated from the merged PRs and
+#      commits since the previous release (breaking PRs grouped at the top via
+#      .github/release.yml)
 #
 # Several PRs are merged to the default branch first (none of them touching the
 # version); then this is run once to bump and release them all together. The
@@ -32,8 +36,11 @@ on:
 
 # The repository default for GITHUB_TOKEN is read-only, so the write access
 # needed to push the bump commit, the tag and the release is requested here.
+# pull-requests:read lets the breaking-change detection step list merged PRs
+# and read their labels.
 permissions:
   contents: write
+  pull-requests: read
 
 concurrency:
   group: release
@@ -87,6 +94,62 @@ jobs:
           echo "next=${next}" >> "$GITHUB_OUTPUT"
           echo "Releasing **${current} -> ${next}**" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Detect breaking-change PRs since the last release
+        id: breaking
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+
+          # A release is "breaking" when any PR merged since the previous release
+          # carries the `breaking-change` label. That single label is the source
+          # of truth: .github/release.yml groups those PRs in the GitHub release
+          # notes, and the changelog step below stamps a banner into CHANGELOG.md
+          # (which is what Home Assistant's add-on update dialog actually shows).
+
+          # Commits newly on the default branch since the previous release tag.
+          prev_tag="$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)"
+          if [ -n "$prev_tag" ]; then
+            echo "Previous release tag: ${prev_tag}"
+            git rev-list "${prev_tag}..HEAD" > range_shas.txt
+          else
+            echo "No previous release tag found; scanning full history."
+            git rev-list HEAD > range_shas.txt
+          fi
+
+          # Merged PRs into the default branch, with their merge/squash commit and
+          # labels. Match by commit SHA (not date) so the window is exact.
+          gh pr list --base "$DEFAULT_BRANCH" --state merged --limit 300 \
+            --json number,labels,mergeCommit > prs.json
+
+          breaking_prs=""
+          while read -r sha num; do
+            [ -n "$sha" ] || continue
+            if grep -qxF "$sha" range_shas.txt; then
+              breaking_prs="${breaking_prs:+$breaking_prs }#${num}"
+            fi
+          done < <(jq -r '.[]
+                     | select(.mergeCommit.oid != null)
+                     | select([.labels[].name] | index("breaking-change"))
+                     | "\(.mergeCommit.oid) \(.number)"' prs.json)
+
+          rm -f range_shas.txt prs.json
+
+          if [ -n "$breaking_prs" ]; then
+            echo "breaking=true" >> "$GITHUB_OUTPUT"
+            echo "Breaking-change PR(s) in this release: ${breaking_prs}"
+            echo "⚠️ Breaking-change PR(s): ${breaking_prs}" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$BUMP" != "major" ]; then
+              echo "::error::This release includes breaking-change PR(s) ${breaking_prs} but the bump is '${BUMP}'. Breaking changes must ship as a 'major' release - re-run with bump=major."
+              exit 1
+            fi
+          else
+            echo "breaking=false" >> "$GITHUB_OUTPUT"
+            echo "No breaking-change PRs in this release."
+          fi
+
       - name: Bump the version in config.json and the Python constant
         env:
           NEXT: ${{ steps.version.outputs.next }}
@@ -104,6 +167,7 @@ jobs:
       - name: Stamp the changelog
         env:
           NEXT: ${{ steps.version.outputs.next }}
+          BREAKING: ${{ steps.breaking.outputs.breaking }}
         run: |
           # Home Assistant shows this file in the update dialog, so the top
           # section must name the version, not "[Unreleased]" (an empty
@@ -114,10 +178,26 @@ jobs:
           # No-op if there is no [Unreleased].
           if [ -f "$CHANGELOG" ] && grep -q '^## \[Unreleased\]' "$CHANGELOG"; then
             DATE="$(date +%Y-%m-%d)"
-            sed -i -E "0,/^## \[Unreleased\]\$/s//## [${NEXT}] - ${DATE}/" "$CHANGELOG"
+            heading="## [${NEXT}] - ${DATE}"
+            sed -i -E "0,/^## \[Unreleased\]\$/s//${heading}/" "$CHANGELOG"
+
+            # For a breaking release, stamp a prominent banner directly under the
+            # version heading so the add-on update dialog warns users up front.
+            # The specifics live in the section body (whatever the PRs documented).
+            if [ "$BREAKING" = "true" ]; then
+              banner='> ⚠️ **Breaking change** — this release requires action. Review this section before updating.'
+              awk -v h="$heading" -v b="$banner" '
+                $0 == h && !done { print; print ""; print b; done=1; next }
+                { print }
+              ' "$CHANGELOG" > "$CHANGELOG.tmp" && mv "$CHANGELOG.tmp" "$CHANGELOG"
+            fi
+
             git --no-pager diff -- "$CHANGELOG" | head -40
           else
             echo "No [Unreleased] section to stamp."
+            if [ "$BREAKING" = "true" ]; then
+              echo "::warning::Breaking changes detected but there is no [Unreleased] section in $CHANGELOG to stamp a banner into. Home Assistant users will not see a warning - add an [Unreleased] section documenting the change."
+            fi
           fi
 
       - name: Trim the changelog and archive older releases
@@ -194,8 +274,16 @@ jobs:
           NEXT: ${{ steps.version.outputs.next }}
           TITLE: ${{ inputs.title }}
           DRAFT: ${{ inputs.draft }}
+          BREAKING: ${{ steps.breaking.outputs.breaking }}
         run: |
-          args=(--verify-tag --generate-notes --title "${TITLE:-v${NEXT}}")
+          # When no custom title is given, flag a breaking release in the title
+          # so it stands out on the Releases list. --generate-notes applies
+          # .github/release.yml, which groups breaking-change PRs at the top.
+          default_title="v${NEXT}"
+          if [ "$BREAKING" = "true" ]; then
+            default_title="v${NEXT} — ⚠️ breaking changes"
+          fi
+          args=(--verify-tag --generate-notes --title "${TITLE:-$default_title}")
 
           if [ "$DRAFT" = "true" ]; then
             args+=(--draft)

@@ -1,0 +1,16 @@
+# Controls how GitHub's auto-generated release notes (`gh release create
+# --generate-notes`, used by .github/workflows/release.yml) group merged PRs.
+# PRs labelled `breaking-change` are pulled into a prominent section at the top;
+# everything else falls through to "Changes".
+#
+# Note: this only shapes the GitHub *release page*. Home Assistant's add-on
+# update dialog renders CHANGELOG.md instead, so the release workflow separately
+# reads the same label and stamps a warning banner into CHANGELOG.md.
+changelog:
+  categories:
+    - title: ⚠️ Breaking Changes
+      labels:
+        - breaking-change
+    - title: Changes
+      labels:
+        - "*"
